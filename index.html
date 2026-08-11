@@ -1,0 +1,1626 @@
+<!DOCTYPE html>
+<html lang="vi" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyFlow - Nền Tảng Tự Học & Bài Tập Chuỗi Hàng Ngày</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f3ff',
+                            100: '#e1e7fe',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        },
+                        duo: {
+                            green: '#58cc02',
+                            greenHover: '#46a302',
+                            red: '#ff4b4b',
+                            blue: '#1cb0f6',
+                            yellow: '#ffc800',
+                            orange: '#ff9600',
+                            purple: '#ce82ff'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .duo-button {
+            border-bottom-width: 4px;
+            transition: all 0.1s ease;
+        }
+        .duo-button:active {
+            transform: translateY(2px);
+            border-bottom-width: 2px;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.04);
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.3);
+            border-radius: 10px;
+        }
+        @keyframes pulse-flame {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 2px rgba(245, 158, 11, 0.5)); }
+            50% { transform: scale(1.15); filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.8)); }
+        }
+        .animate-flame {
+            animation: pulse-flame 1.8s infinite ease-in-out;
+        }
+        /* Card Flip Animation */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+    <!-- Top Header Navigation -->
+    <header class="sticky top-0 z-40 bg-white/95 dark:bg-slate-800/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-700 px-4 lg:px-8 py-3">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <!-- Brand Logo -->
+            <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('dashboard')">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30">
+                    <i class="fa-solid fa-graduation-cap text-xl"></i>
+                </div>
+                <div>
+                    <span class="text-xl font-extrabold bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">StudyFlow</span>
+                    <span class="hidden sm:inline-block text-xs text-indigo-600 dark:text-indigo-400 font-bold px-2 py-0.5 bg-indigo-50 dark:bg-indigo-950/60 rounded-full border border-indigo-200 dark:border-indigo-800 ml-2">App Độc Lập v2.0</span>
+                </div>
+            </div>
+
+            <!-- Gamification Badges Bar -->
+            <div class="flex items-center space-x-2 sm:space-x-4">
+                <!-- Streak Badge -->
+                <div onclick="switchTab('dashboard')" class="flex items-center space-x-1.5 px-3 py-1.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-2xl cursor-pointer hover:scale-105 transition-transform" title="Chuỗi ngày học liên tục">
+                    <i class="fa-solid fa-fire text-amber-500 text-lg animate-flame"></i>
+                    <span id="header-streak-count" class="font-extrabold text-amber-600 dark:text-amber-400 text-sm">0</span>
+                    <span class="hidden md:inline text-xs text-amber-600/80 font-semibold">ngày</span>
+                </div>
+
+                <!-- XP Badge -->
+                <div class="flex items-center space-x-1.5 px-3 py-1.5 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60 rounded-2xl" title="Điểm kinh nghiệm tích lũy">
+                    <i class="fa-solid fa-bolt text-indigo-500 text-lg"></i>
+                    <span id="header-xp-count" class="font-extrabold text-indigo-600 dark:text-indigo-400 text-sm">0</span>
+                    <span class="hidden md:inline text-xs text-indigo-500/80 font-semibold">XP</span>
+                </div>
+
+                <!-- Gems Badge -->
+                <div onclick="switchTab('shop')" class="flex items-center space-x-1.5 px-3 py-1.5 bg-cyan-50 dark:bg-cyan-950/40 border border-cyan-200 dark:border-cyan-800/60 rounded-2xl cursor-pointer hover:scale-105 transition-transform" title="Kim cương mua vật phẩm">
+                    <i class="fa-solid fa-gem text-cyan-500 text-lg"></i>
+                    <span id="header-gems-count" class="font-extrabold text-cyan-600 dark:text-cyan-400 text-sm">120</span>
+                </div>
+
+                <!-- Hearts Badge -->
+                <div class="flex items-center space-x-1.5 px-3 py-1.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 rounded-2xl" title="Tim làm bài tập">
+                    <i class="fa-solid fa-heart text-rose-500 text-lg"></i>
+                    <span id="header-hearts-count" class="font-extrabold text-rose-600 dark:text-rose-400 text-sm">5</span>
+                </div>
+
+                <!-- Sound Toggle -->
+                <button onclick="toggleAudioMute()" id="sound-toggle-btn" class="p-2 rounded-xl text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-700 transition" title="Bật/Tắt âm thanh">
+                    <i class="fa-solid fa-volume-high text-lg"></i>
+                </button>
+
+                <!-- Dark Mode Toggle -->
+                <button onclick="toggleDarkMode()" class="p-2 rounded-xl text-slate-500 hover:text-amber-500 hover:bg-slate-100 dark:hover:bg-slate-700 transition" title="Giao diện sáng/tối">
+                    <i class="fa-solid fa-moon text-lg dark:hidden"></i>
+                    <i class="fa-solid fa-sun text-lg hidden dark:block"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs Bar -->
+    <nav class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-4 sticky top-[65px] z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto flex items-center space-x-1 sm:space-x-2 overflow-x-auto custom-scrollbar py-2">
+            <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn px-4 py-2 rounded-xl font-bold text-sm flex items-center space-x-2 whitespace-nowrap transition bg-indigo-600 text-white shadow-md shadow-indigo-500/30 duo-button border-b-indigo-900">
+                <i class="fa-solid fa-house"></i>
+                <span>Tổng Quan</span>
+            </button>
+            
+            <button onclick="switchTab('daily-streak')" id="nav-daily-streak" class="nav-btn px-4 py-2 rounded-xl font-bold text-sm flex items-center space-x-2 whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">
+                <i class="fa-solid fa-fire text-amber-500"></i>
+                <span>Thử Thách 10 Câu/Ngày 🎯</span>
+            </button>
+
+            <button onclick="switchTab('pomodoro')" id="nav-pomodoro" class="nav-btn px-4 py-2 rounded-xl font-bold text-sm flex items-center space-x-2 whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">
+                <i class="fa-solid fa-stopwatch text-rose-500"></i>
+                <span>Pomodoro Tập Trung</span>
+            </button>
+
+            <button onclick="switchTab('tasks')" id="nav-tasks" class="nav-btn px-4 py-2 rounded-xl font-bold text-sm flex items-center space-x-2 whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">
+                <i class="fa-solid fa-list-check text-indigo-500"></i>
+                <span>Nhiệm Vụ & Lịch Học</span>
+            </button>
+
+            <button onclick="switchTab('custom-quiz')" id="nav-custom-quiz" class="nav-btn px-4 py-2 rounded-xl font-bold text-sm flex items-center space-x-2 whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">
+                <i class="fa-solid fa-pen-to-square text-violet-500"></i>
+                <span>Quản Lý Bộ Đề</span>
+            </button>
+
+            <button onclick="switchTab('shop')" id="nav-shop" class="nav-btn px-4 py-2 rounded-xl font-bold text-sm flex items-center space-x-2 whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">
+                <i class="fa-solid fa-store text-cyan-500"></i>
+                <span>Cửa Hàng Gems</span>
+            </button>
+
+            <button onclick="switchTab('analytics')" id="nav-analytics" class="nav-btn px-4 py-2 rounded-xl font-bold text-sm flex items-center space-x-2 whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">
+                <i class="fa-solid fa-chart-line text-emerald-500"></i>
+                <span>Thống Kê</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto p-4 md:p-6">
+
+        <!-- TAB 1: DASHBOARD -->
+        <section id="tab-dashboard" class="tab-content space-y-6">
+            <!-- Hero Banner -->
+            <div class="relative overflow-hidden bg-gradient-to-r from-indigo-600 via-indigo-700 to-purple-800 rounded-3xl p-6 md:p-8 text-white shadow-xl">
+                <div class="absolute -right-10 -bottom-10 opacity-15 pointer-events-none">
+                    <i class="fa-solid fa-fire text-[240px]"></i>
+                </div>
+                <div class="relative z-10 max-w-2xl space-y-4">
+                    <div class="inline-flex items-center space-x-2 px-3 py-1 bg-white/20 backdrop-blur-md rounded-full text-xs font-bold uppercase tracking-wider">
+                        <i class="fa-solid fa-bolt text-amber-300"></i>
+                        <span>Thói Quốc Tự Học Mỗi Ngày</span>
+                    </div>
+                    <h1 class="text-2xl sm:text-4xl font-extrabold leading-tight">Hoàn thành 10 câu hỏi & Duy trì Chuỗi 🔥 rực rỡ!</h1>
+                    <p class="text-indigo-100 text-sm sm:text-base leading-relaxed">
+                        Chỉ với 5-8 phút rèn luyện mỗi ngày, kiến thức sẽ chuyển thẳng vào trí nhớ dài hạn. Đừng để dứt đoạn chuỗi học tập của bạn!
+                    </p>
+                    <div class="pt-2 flex flex-wrap gap-3">
+                        <button onclick="switchTab('daily-streak'); startQuizSession('ALL_10');" class="px-6 py-3.5 bg-duo-green hover:bg-duo-greenHover text-white font-extrabold rounded-2xl shadow-lg duo-button border-b-emerald-800 flex items-center space-x-2 text-sm">
+                            <i class="fa-solid fa-play"></i>
+                            <span>LÀM BÀI TẬP 10 CÂU HÔM NAY</span>
+                        </button>
+                        <button onclick="switchTab('pomodoro')" class="px-5 py-3.5 bg-white/15 hover:bg-white/25 backdrop-blur-md text-white font-bold rounded-2xl transition flex items-center space-x-2 border border-white/20 text-sm">
+                            <i class="fa-solid fa-clock"></i>
+                            <span>Đồng Hồ Pomodoro</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Overview Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+                <!-- Widget 1: Daily Target Progress -->
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-bold text-slate-700 dark:text-slate-200 flex items-center space-x-2">
+                            <i class="fa-solid fa-bullseye text-indigo-500"></i>
+                            <span>Mục Tiêu XP Hôm Nay</span>
+                        </h3>
+                        <span id="dash-xp-goal-text" class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950 px-3 py-1 rounded-full">0 / 50 XP</span>
+                    </div>
+                    <div class="w-full bg-slate-100 dark:bg-slate-700 h-4 rounded-full overflow-hidden">
+                        <div id="dash-xp-progress" class="bg-gradient-to-r from-indigo-500 to-duo-green h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    <p id="dash-streak-status-msg" class="text-xs text-slate-500 dark:text-slate-400 flex items-center space-x-1.5">
+                        <i class="fa-solid fa-circle-info text-amber-500"></i>
+                        <span>Hoàn thành 10 câu hỏi để nhận ngay +50 XP & tăng chuỗi ngày!</span>
+                    </p>
+                </div>
+
+                <!-- Widget 2: Streak Status -->
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm flex items-center justify-between">
+                    <div class="space-y-1">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Trạng Thái Chuỗi 🔥</span>
+                        <div class="flex items-baseline space-x-2">
+                            <span id="dash-streak-num" class="text-3xl font-black text-amber-500">0</span>
+                            <span class="font-bold text-slate-600 dark:text-slate-300">Ngày Liên Tục</span>
+                        </div>
+                        <p id="dash-freeze-text" class="text-xs text-slate-500">Bảo vệ chuỗi: <span class="font-bold text-cyan-500">Chưa kích hoạt</span></p>
+                    </div>
+                    <div class="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center text-amber-500 text-3xl">
+                        <i class="fa-solid fa-fire animate-flame"></i>
+                    </div>
+                </div>
+
+                <!-- Widget 3: Total Questions Solved -->
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm flex items-center justify-between">
+                    <div class="space-y-1">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Tổng Số Câu Đã Làm</span>
+                        <div class="flex items-baseline space-x-1">
+                            <span id="dash-total-questions" class="text-3xl font-black text-indigo-600 dark:text-indigo-400">0</span>
+                            <span class="font-bold text-slate-600 dark:text-slate-300">Câu</span>
+                        </div>
+                        <p class="text-xs text-slate-500">Tích lũy từ tất cả các phiên ôn tập</p>
+                    </div>
+                    <div class="w-16 h-16 rounded-2xl bg-indigo-500/10 flex items-center justify-center text-indigo-500 text-3xl">
+                        <i class="fa-solid fa-list-check"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Calendar & Decks Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Calendar View -->
+                <div class="lg:col-span-1 bg-white dark:bg-slate-800 p-6 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-bold text-slate-700 dark:text-slate-200 flex items-center space-x-2">
+                            <i class="fa-regular fa-calendar-check text-amber-500"></i>
+                            <span>Lịch Điểm Danh Chuỗi</span>
+                        </h3>
+                        <span class="text-xs font-semibold text-slate-400">Tháng này</span>
+                    </div>
+                    <div id="streak-calendar-grid" class="grid grid-cols-7 gap-1.5 text-center text-xs font-semibold">
+                        <!-- Populated dynamically via JS -->
+                    </div>
+                    <div class="pt-2 border-t border-slate-100 dark:border-slate-700/60 flex items-center justify-between text-xs text-slate-500">
+                        <span class="flex items-center space-x-1">
+                            <span class="w-2.5 h-2.5 rounded-full bg-duo-green inline-block"></span>
+                            <span>Đã học</span>
+                        </span>
+                        <span class="flex items-center space-x-1">
+                            <span class="w-2.5 h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 inline-block"></span>
+                            <span>Chưa học</span>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Practice Decks -->
+                <div class="lg:col-span-2 bg-white dark:bg-slate-800 p-6 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="font-bold text-slate-800 dark:text-slate-100 text-lg">Chủ Đề & Bộ Đề Bài Tập</h3>
+                            <p class="text-xs text-slate-500">Chọn chủ đề bạn muốn rèn luyện hôm nay</p>
+                        </div>
+                        <button onclick="switchTab('custom-quiz')" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+                            + Thêm bộ đề mới
+                        </button>
+                    </div>
+
+                    <!-- Quick Start All 10 Banner -->
+                    <div onclick="switchTab('daily-streak'); startQuizSession('ALL_10');" class="p-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white flex items-center justify-between shadow-md cursor-pointer hover:opacity-95 transition">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center text-2xl text-amber-300">
+                                <i class="fa-solid fa-star"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-extrabold text-base">Thử Thách Tổng Hợp 10 Câu Hàng Ngày</h4>
+                                <p class="text-xs text-emerald-100">Xáo trộn ngẫu nhiên 10 câu hỏi từ toàn bộ ngân hàng kiến thức (+50 XP)</p>
+                            </div>
+                        </div>
+                        <span class="px-4 py-2 bg-white text-emerald-700 font-extrabold text-xs rounded-xl shadow-sm whitespace-nowrap">BẮT ĐẦU</span>
+                    </div>
+
+                    <!-- Dynamic Decks Grid -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="practice-decks-container">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Backup & Export Data Floating Toolbar -->
+            <div class="bg-indigo-50 dark:bg-indigo-950/40 p-4 rounded-2xl border border-indigo-200 dark:border-indigo-800/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+                <div class="flex items-center space-x-2 text-indigo-700 dark:text-indigo-300 font-medium">
+                    <i class="fa-solid fa-floppy-disk text-base"></i>
+                    <span>Ứng dụng lưu dữ liệu hoàn toàn trên trình duyệt của bạn (Local Storage). Bạn có thể sao lưu hoặc khôi phục dữ liệu bất cứ lúc nào!</span>
+                </div>
+                <div class="flex items-center space-x-2 whitespace-nowrap">
+                    <button onclick="exportDataJSON()" class="px-3 py-1.5 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 transition">
+                        <i class="fa-solid fa-download mr-1"></i> Xuất Dữ Liệu
+                    </button>
+                    <label class="px-3 py-1.5 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold rounded-xl hover:bg-slate-300 dark:hover:bg-slate-600 transition cursor-pointer">
+                        <i class="fa-solid fa-upload mr-1"></i> Nhập Dữ Liệu
+                        <input type="file" id="import-file-input" accept=".json" onchange="importDataJSON(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: DAILY STREAK PRACTICE ARENA (DUOLINGO STYLE) -->
+        <section id="tab-daily-streak" class="tab-content hidden max-w-3xl mx-auto py-2">
+            
+            <!-- Quiz Select Screen -->
+            <div id="quiz-select-deck-screen" class="bg-white dark:bg-slate-800 p-8 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-xl space-y-6 text-center">
+                <div class="w-20 h-20 mx-auto rounded-3xl bg-amber-500/10 text-amber-500 flex items-center justify-center text-4xl">
+                    <i class="fa-solid fa-fire animate-flame"></i>
+                </div>
+                <div>
+                    <h2 class="text-2xl font-black text-slate-800 dark:text-slate-100">Bài Tập Chuỗi 10 Câu Hàng Ngày</h2>
+                    <p class="text-slate-500 text-sm mt-1">Trả lời 10 câu hỏi để nhận điểm kinh nghiệm XP và bảo vệ Chuỗi Streak!</p>
+                </div>
+
+                <div class="space-y-3 text-left max-w-md mx-auto">
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider">Chọn chủ đề bài tập:</label>
+                    <select id="quiz-deck-select" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="ALL_10">🎯 Thử Thách Tổng Hợp 10 Câu Hàng Ngày</option>
+                        <!-- Other decks populated dynamically -->
+                    </select>
+                </div>
+
+                <div class="pt-4">
+                    <button onclick="startQuizSession()" class="w-full sm:w-auto px-10 py-4 bg-duo-green hover:bg-duo-greenHover text-white font-extrabold text-lg rounded-2xl shadow-xl duo-button border-b-emerald-800">
+                        BẮT ĐẦU VÒNG LUYỆN TẬP 🔥
+                    </button>
+                </div>
+            </div>
+
+            <!-- Active Quiz Screen -->
+            <div id="quiz-active-screen" class="hidden space-y-6">
+                <!-- Quiz Top Header Bar -->
+                <div class="flex items-center space-x-4 bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                    <button onclick="quitQuiz()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition">
+                        <i class="fa-solid fa-xmark text-xl"></i>
+                    </button>
+
+                    <!-- Question Counter -->
+                    <span id="quiz-question-counter" class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950 px-3 py-1 rounded-full whitespace-nowrap">
+                        Câu 1/10
+                    </span>
+
+                    <!-- Progress Bar -->
+                    <div class="flex-grow bg-slate-100 dark:bg-slate-700 h-4 rounded-full overflow-hidden p-0.5">
+                        <div id="quiz-progress-bar" class="bg-duo-green h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+
+                    <!-- Hearts Remaining -->
+                    <div class="flex items-center space-x-1.5 px-3 py-1 bg-rose-50 dark:bg-rose-950/50 rounded-full border border-rose-200 dark:border-rose-800">
+                        <i class="fa-solid fa-heart text-rose-500"></i>
+                        <span id="quiz-heart-count" class="font-extrabold text-rose-600 dark:text-rose-400 text-sm">5</span>
+                    </div>
+                </div>
+
+                <!-- Question Card -->
+                <div class="bg-white dark:bg-slate-800 p-6 md:p-8 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-lg space-y-6 min-h-[360px] flex flex-col justify-between">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="inline-block px-3 py-1 bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 font-bold text-xs rounded-full" id="quiz-question-type">
+                                Trắc Nghiệm
+                            </span>
+                            <span class="text-xs font-bold text-slate-400" id="quiz-question-deck-label">
+                                Tiếng Anh Thông Dụng
+                            </span>
+                        </div>
+                        <h3 id="quiz-question-text" class="text-xl sm:text-2xl font-extrabold text-slate-800 dark:text-slate-100 leading-snug">
+                            ...
+                        </h3>
+                    </div>
+
+                    <!-- Options Container -->
+                    <div id="quiz-options-container" class="grid grid-cols-1 gap-3 py-2">
+                        <!-- Options injected dynamically -->
+                    </div>
+
+                    <!-- Check Answer Button -->
+                    <div class="pt-4 border-t border-slate-100 dark:border-slate-700/60 flex justify-end">
+                        <button id="quiz-check-btn" onclick="checkAnswer()" class="w-full sm:w-auto px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold rounded-2xl duo-button border-b-indigo-900 transition">
+                            KIỂM TRA ĐÁP ÁN
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Answer Feedback Drawer -->
+                <div id="quiz-feedback-drawer" class="hidden p-6 rounded-3xl border-2 transition-all duration-300">
+                    <div class="flex items-start justify-between flex-wrap gap-4">
+                        <div class="flex items-center space-x-3">
+                            <div id="feedback-icon-box" class="w-12 h-12 rounded-2xl flex items-center justify-center text-white text-2xl font-bold">
+                                <i class="fa-solid fa-check"></i>
+                            </div>
+                            <div>
+                                <h4 id="feedback-title" class="text-lg font-black">Chính xác!</h4>
+                                <p id="feedback-explanation" class="text-xs sm:text-sm mt-0.5">Tuyệt vời, bạn ghi nhớ rất chuẩn xác!</p>
+                            </div>
+                        </div>
+                        <button id="quiz-next-btn" onclick="nextQuestion()" class="px-6 py-3 font-extrabold text-white rounded-2xl duo-button transition">
+                            CÂU TIẾP THEO
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Result Summary Screen -->
+            <div id="quiz-result-screen" class="hidden bg-white dark:bg-slate-800 p-8 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-xl space-y-8 text-center">
+                <div class="space-y-2">
+                    <div class="w-24 h-24 mx-auto rounded-full bg-amber-400/20 flex items-center justify-center text-amber-500 text-5xl animate-bounce">
+                        🏆
+                    </div>
+                    <h2 class="text-3xl font-black text-slate-800 dark:text-slate-100">Đã Hoàn Thành 10 Câu Hàng Ngày!</h2>
+                    <p class="text-slate-500 text-sm">Bạn vừa bảo vệ thành công chuỗi tự học liên tục hôm nay!</p>
+                </div>
+
+                <!-- Reward Cards -->
+                <div class="grid grid-cols-3 gap-4 max-w-md mx-auto">
+                    <div class="p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800">
+                        <span class="block text-xs font-bold text-slate-400 uppercase">XP Nhận Được</span>
+                        <span id="result-xp-gain" class="text-2xl font-black text-indigo-600 dark:text-indigo-400">+50</span>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800">
+                        <span class="block text-xs font-bold text-slate-400 uppercase">Chuỗi 🔥</span>
+                        <span id="result-streak-count" class="text-2xl font-black text-amber-500">1 Ngày</span>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800">
+                        <span class="block text-xs font-bold text-slate-400 uppercase">Độ Chính Xác</span>
+                        <span id="result-accuracy" class="text-2xl font-black text-emerald-600 dark:text-emerald-400">100%</span>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex flex-col sm:flex-row justify-center gap-3">
+                    <button onclick="finishQuizSession()" class="px-8 py-4 bg-duo-green hover:bg-duo-greenHover text-white font-extrabold text-base rounded-2xl shadow-xl duo-button border-b-emerald-800">
+                        XEM BẢNG TIẾN TRÌNH 🚀
+                    </button>
+                    <button onclick="startQuizSession('ALL_10')" class="px-8 py-4 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-base rounded-2xl duo-button border-b-indigo-900">
+                        LÀM THÊM 10 CÂU NỮA 🔄
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: POMODORO TIMER -->
+        <section id="tab-pomodoro" class="tab-content hidden max-w-2xl mx-auto space-y-6">
+            <div class="bg-white dark:bg-slate-800 p-8 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-xl text-center space-y-8">
+                <!-- Mode Switcher -->
+                <div class="inline-flex p-1.5 bg-slate-100 dark:bg-slate-700/60 rounded-2xl space-x-1">
+                    <button onclick="setPomoMode('work')" id="pomo-mode-work" class="px-5 py-2 rounded-xl text-xs font-bold transition bg-white dark:bg-slate-800 text-indigo-600 shadow-sm">
+                        Tập trung (25p)
+                    </button>
+                    <button onclick="setPomoMode('shortBreak')" id="pomo-mode-short" class="px-5 py-2 rounded-xl text-xs font-bold transition text-slate-500 dark:text-slate-400">
+                        Nghỉ ngắn (5p)
+                    </button>
+                    <button onclick="setPomoMode('longBreak')" id="pomo-mode-long" class="px-5 py-2 rounded-xl text-xs font-bold transition text-slate-500 dark:text-slate-400">
+                        Nghỉ dài (15p)
+                    </button>
+                </div>
+
+                <!-- Timer Ring Display -->
+                <div class="space-y-2">
+                    <div id="pomo-time-display" class="text-7xl sm:text-8xl font-black tracking-tight text-slate-800 dark:text-slate-100 font-mono">
+                        25:00
+                    </div>
+                    <p id="pomo-label" class="text-xs font-bold uppercase tracking-wider text-slate-400">Phiên Tập Trung Học Tập</p>
+                </div>
+
+                <!-- Controls -->
+                <div class="flex items-center justify-center space-x-4">
+                    <button id="pomo-start-btn" onclick="togglePomoTimer()" class="px-8 py-4 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-lg rounded-2xl duo-button border-b-indigo-900 shadow-lg shadow-indigo-500/30">
+                        BẮT ĐẦU PHIÊN
+                    </button>
+                    <button onclick="resetPomoTimer()" class="p-4 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-200 font-bold rounded-2xl transition" title="Đặt lại">
+                        <i class="fa-solid fa-rotate-right text-lg"></i>
+                    </button>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100 dark:border-slate-700/60 flex justify-around text-xs text-slate-500">
+                    <div>
+                        <span class="block font-bold text-slate-700 dark:text-slate-300 text-sm" id="pomo-completed-today">0</span>
+                        <span>Phiên hoàn thành</span>
+                    </div>
+                    <div>
+                        <span class="block font-bold text-indigo-600 dark:text-indigo-400 text-sm" id="pomo-xp-earned">+0 XP</span>
+                        <span>Thưởng Pomodoro</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: TASKS & SCHEDULE -->
+        <section id="tab-tasks" class="tab-content hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-black text-slate-800 dark:text-slate-100">Nhiệm Vụ & Lịch Học Tập</h2>
+                    <p class="text-xs text-slate-500">Lập kế hoạch tự học và tích lũy XP khi hoàn thành công việc</p>
+                </div>
+                <button onclick="openAddTaskModal()" class="px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm rounded-2xl duo-button border-b-indigo-900 flex items-center space-x-2">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Tạo Nhiệm Vụ Mới</span>
+                </button>
+            </div>
+
+            <!-- Task List Container -->
+            <div class="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+                <div id="task-list-container" class="divide-y divide-slate-100 dark:divide-slate-700/60">
+                    <!-- Dynamic task items -->
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 5: CUSTOM QUIZ & DECK CREATOR -->
+        <section id="tab-custom-quiz" class="tab-content hidden space-y-6 max-w-4xl mx-auto">
+            <div class="bg-white dark:bg-slate-800 p-6 md:p-8 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-xl space-y-6">
+                <div>
+                    <h2 class="text-2xl font-black text-slate-800 dark:text-slate-100">Tạo & Quản Lý Câu Hỏi</h2>
+                    <p class="text-xs text-slate-500">Thêm câu hỏi hoặc từ vựng của chính bạn vào ngân hàng bài tập 10 câu</p>
+                </div>
+
+                <form id="custom-quiz-form" onsubmit="saveCustomQuestion(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Bộ môn / Chủ đề (Deck)</label>
+                        <input type="text" id="custom-category" required placeholder="Ví dụ: Tiếng Anh Chuyên Ngành, Công Thức Lý, Lập Trình..." class="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Nội dung câu hỏi / Từ vựng</label>
+                        <textarea id="custom-question" required rows="3" placeholder="Nhập câu hỏi hoặc câu từ cần ghi nhớ..." class="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Đáp án DÚNG ✨</label>
+                            <input type="text" id="custom-correct-opt" required placeholder="Đáp án chính xác" class="w-full px-4 py-3 rounded-2xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/30 text-slate-800 dark:text-slate-100 font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Đáp án sai 1</label>
+                            <input type="text" id="custom-wrong-opt1" required placeholder="Lựa chọn sai 1" class="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Đáp án sai 2</label>
+                            <input type="text" id="custom-wrong-opt2" required placeholder="Lựa chọn sai 2" class="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Giải thích đáp án (Tùy chọn)</label>
+                            <input type="text" id="custom-explanation" placeholder="Ghi chú thêm giải thích..." class="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+
+                    <div class="pt-2">
+                        <button type="submit" class="w-full py-4 bg-duo-green hover:bg-duo-greenHover text-white font-extrabold text-base rounded-2xl duo-button border-b-emerald-800">
+                            + THÊM CÂU HỎI VÀO BỘ BÀI TẬP
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Manage Custom Questions Table -->
+            <div class="bg-white dark:bg-slate-800 p-6 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-extrabold text-lg text-slate-800 dark:text-slate-100">Danh Sách Câu Hỏi Đã Tạo (<span id="question-count-badge">0</span>)</h3>
+                    <button onclick="resetQuestionsToDefault()" class="text-xs text-rose-500 hover:underline font-bold">
+                        Khôi phục ngân hàng mặc định
+                    </button>
+                </div>
+                <div id="manage-questions-list" class="space-y-3 max-h-96 overflow-y-auto custom-scrollbar">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 6: SHOP -->
+        <section id="tab-shop" class="tab-content hidden max-w-4xl mx-auto space-y-6">
+            <div class="text-center space-y-2">
+                <h2 class="text-3xl font-black text-slate-800 dark:text-slate-100">Cửa Hàng Gamification 💎</h2>
+                <p class="text-slate-500 text-sm">Dùng Kim Cương tích lũy từ bài tập chuỗi để mở khóa trợ giúp và nâng cấp trải nghiệm!</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Shop Item 1 -->
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-lg space-y-4 text-center flex flex-col justify-between">
+                    <div class="space-y-3">
+                        <div class="w-20 h-20 mx-auto rounded-3xl bg-cyan-500/10 text-cyan-500 flex items-center justify-center text-4xl">
+                            <i class="fa-solid fa-snowflake"></i>
+                        </div>
+                        <h3 class="font-extrabold text-lg text-slate-800 dark:text-slate-100">Bảo Vệ Chuỗi 🔥</h3>
+                        <p class="text-xs text-slate-500 leading-relaxed">Giữ nguyên số ngày streak của bạn ngay cả khi bận rộn bỏ lỡ 1 ngày không làm 10 câu bài tập.</p>
+                    </div>
+                    <button onclick="buyShopItem('freeze', 100)" class="w-full py-3 bg-cyan-500 hover:bg-cyan-600 text-white font-extrabold rounded-2xl duo-button border-b-cyan-700 flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-gem text-amber-300"></i>
+                        <span>100 Gems</span>
+                    </button>
+                </div>
+
+                <!-- Shop Item 2 -->
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-lg space-y-4 text-center flex flex-col justify-between">
+                    <div class="space-y-3">
+                        <div class="w-20 h-20 mx-auto rounded-3xl bg-rose-500/10 text-rose-500 flex items-center justify-center text-4xl">
+                            <i class="fa-solid fa-heart-circle-plus"></i>
+                        </div>
+                        <h3 class="font-extrabold text-lg text-slate-800 dark:text-slate-100">Nạp Đầy Tim ❤️</h3>
+                        <p class="text-xs text-slate-500 leading-relaxed">Hồi phục ngay lập tức tối đa 5 Tim để tiếp tục chinh phục các câu hỏi bài tập chuỗi.</p>
+                    </div>
+                    <button onclick="buyShopItem('hearts', 50)" class="w-full py-3 bg-rose-500 hover:bg-rose-600 text-white font-extrabold rounded-2xl duo-button border-b-rose-700 flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-gem text-amber-300"></i>
+                        <span>50 Gems</span>
+                    </button>
+                </div>
+
+                <!-- Shop Item 3 -->
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-lg space-y-4 text-center flex flex-col justify-between">
+                    <div class="space-y-3">
+                        <div class="w-20 h-20 mx-auto rounded-3xl bg-amber-500/10 text-amber-500 flex items-center justify-center text-4xl">
+                            <i class="fa-solid fa-bolt-lightning"></i>
+                        </div>
+                        <h3 class="font-extrabold text-lg text-slate-800 dark:text-slate-100">X2 XP Thưởng ⚡</h3>
+                        <p class="text-xs text-slate-500 leading-relaxed">Nhận gấp đôi điểm kinh nghiệm (XP) cho vòng rèn luyện 10 câu tiếp theo bạn hoàn thành.</p>
+                    </div>
+                    <button onclick="buyShopItem('xpboost', 80)" class="w-full py-3 bg-amber-500 hover:bg-amber-600 text-white font-extrabold rounded-2xl duo-button border-b-amber-700 flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-gem text-amber-300"></i>
+                        <span>80 Gems</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 7: ANALYTICS -->
+        <section id="tab-analytics" class="tab-content hidden space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- XP Chart -->
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-4">
+                    <h3 class="font-bold text-slate-800 dark:text-slate-100 flex items-center space-x-2">
+                        <i class="fa-solid fa-chart-column text-indigo-500"></i>
+                        <span>Tiến Độ Tích Lũy XP Trong Tuần</span>
+                    </h3>
+                    <div class="h-64">
+                        <canvas id="xpChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Accuracy Chart -->
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-4">
+                    <h3 class="font-bold text-slate-800 dark:text-slate-100 flex items-center space-x-2">
+                        <i class="fa-solid fa-pie-chart text-emerald-500"></i>
+                        <span>Phân Phối Điểm Số Bài Tập</span>
+                    </h3>
+                    <div class="h-64 flex items-center justify-center">
+                        <canvas id="accuracyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal: Add Task -->
+    <div id="add-task-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-3xl max-w-md w-full p-6 space-y-4 border border-slate-200 dark:border-slate-700 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-3">
+                <h3 class="font-black text-lg text-slate-800 dark:text-slate-100">Thêm Nhiệm Vụ Học Tập</h3>
+                <button onclick="closeAddTaskModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="handleCreateTask(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Tên nhiệm vụ</label>
+                    <input type="text" id="modal-task-title" required placeholder="Ví dụ: Luyện 10 câu Tiếng Anh, Đọc 15 trang sách..." class="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Thưởng XP khi hoàn thành</label>
+                    <select id="modal-task-xp" class="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="15">+15 XP (Nhiệm vụ nhỏ)</option>
+                        <option value="30">+30 XP (Nhiệm vụ trung bình)</option>
+                        <option value="50">+50 XP (Nhiệm vụ quan trọng)</option>
+                    </select>
+                </div>
+                <div class="pt-2 flex justify-end space-x-3">
+                    <button type="button" onclick="closeAddTaskModal()" class="px-5 py-2.5 rounded-xl font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700">Hủy</button>
+                    <button type="submit" class="px-6 py-2.5 bg-indigo-600 text-white font-extrabold rounded-xl duo-button border-b-indigo-900">Tạo Task</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast-msg" class="fixed bottom-6 right-6 z-50 hidden px-5 py-3.5 rounded-2xl bg-slate-900 text-white font-bold text-sm shadow-2xl flex items-center space-x-3 border border-slate-700 transition-all duration-300">
+        <i id="toast-icon" class="fa-solid fa-circle-check text-duo-green text-lg"></i>
+        <span id="toast-text">Thông báo...</span>
+    </div>
+
+    <script>
+        /* Extended Question Bank Defaults */
+        const DEFAULT_QUESTIONS = [
+            {
+                deck: 'Tiếng Anh Thông Dụng',
+                type: 'Từ Vựng',
+                question: 'Từ "Persist" trong tiếng Anh có nghĩa là gì?',
+                options: ['Bỏ cuộc giữa chừng', 'Kiên trì, bền bỉ', 'Mệt mỏi, chán nản', 'Thay đổi liên tục'],
+                correct: 1,
+                explanation: 'Persist có nghĩa là tiếp tục làm điều gì đó một cách kiên trì bất chấp khó khăn.'
+            },
+            {
+                deck: 'Tiếng Anh Thông Dụng',
+                type: 'Điền Từ',
+                question: 'Điền từ còn thiếu: "Consistency is the key to _____."',
+                options: ['success', 'failure', 'lazy', 'sleep'],
+                correct: 0,
+                explanation: 'Dịch: "Sự kiên trì là chìa khóa dẫn đến thành công."'
+            },
+            {
+                deck: 'Tiếng Anh Thông Dụng',
+                type: 'Từ Trái Nghĩa',
+                question: 'Từ nào dưới đây trái nghĩa với "Complex" (phức tạp)?',
+                options: ['Complicated', 'Simple', 'Intricate', 'Difficult'],
+                correct: 1,
+                explanation: 'Simple có nghĩa là đơn giản, trái nghĩa với Complex (phức tạp).'
+            },
+            {
+                deck: 'Tiếng Anh Thông Dụng',
+                type: 'Từ Vựng',
+                question: 'Từ "Meticulous" miêu tả người như thế nào?',
+                options: ['Cẩu thả, vội vàng', 'Tỉ mỉ, chu đáo', 'Thích giao tiếp', 'Dễ giận dỗi'],
+                correct: 1,
+                explanation: 'Meticulous có nghĩa là vô cùng cẩn thận, tỉ mỉ từng chi tiết nhỏ.'
+            },
+            {
+                deck: 'Tư Duy & Kỹ Năng Tự Học',
+                type: 'Kỹ Thuật Học Tập',
+                question: 'Phương pháp Lặp lại Ngắt quãng (Spaced Repetition) có tác dụng gì lớn nhất?',
+                options: ['Học thuộc ngay lập tức', 'Chuyển kiến thức vào trí nhớ dài hạn', 'Giảm số giờ ngủ mỗi ngày', 'Đọc sách nhanh gấp 10 lần'],
+                correct: 1,
+                explanation: 'Spaced Repetition giúp chống lại đường cong quên rủa bằng cách ôn tập theo chu kỳ giãn cách.'
+            },
+            {
+                deck: 'Tư Duy & Kỹ Năng Tự Học',
+                type: 'Trắc Nghiệm',
+                question: 'Kỹ thuật Pomodoro chuẩn có thời gian một phiên tập trung là bao nhiêu phút?',
+                options: ['10 phút', '25 phút', '50 phút', '90 phút'],
+                correct: 1,
+                explanation: 'Pomodoro quy định 25 phút tập trung cao độ và 5 phút nghỉ ngắn.'
+            },
+            {
+                deck: 'Tư Duy & Kỹ Năng Tự Học',
+                type: 'Logic',
+                question: 'Nếu A lớn hơn B, và B lớn hơn C, thì mối quan hệ giữa A và C là gì?',
+                options: ['A lớn hơn C', 'A nhỏ hơn C', 'A bằng C', 'Không thể so sánh'],
+                correct: 0,
+                explanation: 'Theo tính chất bắc cầu: A > B và B > C => A > C.'
+            },
+            {
+                deck: 'Tư Duy & Kỹ Năng Tự Học',
+                type: 'Phương Pháp Học',
+                question: 'Kỹ thuật Feynman (Feynman Technique) giải thích khái niệm cốt lõi như thế nào?',
+                options: ['Chép lại sách giáo khoa', 'Giải thích lại bằng ngôn từ đơn giản cho người khác', 'Học thuộc lòng trước khi ngủ', 'Chỉ giải trắc nghiệm'],
+                correct: 1,
+                explanation: 'Kỹ thuật Feynman giúp hiểu sâu bằng cách diễn đạt lại khái niệm theo cách đơn giản nhất.'
+            },
+            {
+                deck: 'Lập Trình Cơ Bản',
+                type: 'Cú Pháp JS',
+                question: 'Trong JavaScript, từ khóa nào dùng để khai báo hằng số không thể gán lại?',
+                options: ['var', 'let', 'const', 'function'],
+                correct: 2,
+                explanation: 'Từ khóa `const` khai báo hằng số không thể gán lại giá trị.'
+            },
+            {
+                deck: 'Lập Trình Cơ Bản',
+                type: 'Cấu Trúc Dữ Liệu',
+                question: 'Cấu trúc dữ liệu nào hoạt động theo nguyên lý LIFO (Last In First Out)?',
+                options: ['Queue (Hàng đợi)', 'Stack (Ngăn xếp)', 'Array (Mảng)', 'LinkedList'],
+                correct: 1,
+                explanation: 'Stack (Ngăn xếp) hoạt động theo nguyên tắc vào sau ra trước (LIFO).'
+            },
+            {
+                deck: 'Khoa Học & Cuộc Sống',
+                type: 'Thiên Văn',
+                question: 'Hành tinh nào nằm gần Mặt Trời nhất trong Hệ Mặt Trời?',
+                options: ['Sao Kim (Venus)', 'Sao Thủy (Mercury)', 'Trái Đất (Earth)', 'Sao Hỏa (Mars)'],
+                correct: 1,
+                explanation: 'Sao Thủy (Mercury) nằm gần Mặt Trời nhất.'
+            },
+            {
+                deck: 'Khoa Học & Cuộc Sống',
+                type: 'Vật Lý',
+                question: 'Đơn vị đo cường độ dòng điện trong hệ SI là gì?',
+                options: ['Volt (V)', 'Ampere (A)', 'Ohm (Ω)', 'Watt (W)'],
+                correct: 1,
+                explanation: 'Ampere (A) là đơn vị đo cường độ dòng điện.'
+            }
+        ];
+
+        /* Global Application State */
+        let state = {
+            streakCount: 0,
+            lastPracticeDate: null,
+            xpToday: 0,
+            xpGoal: 50,
+            totalXP: 0,
+            gems: 120,
+            hearts: 5,
+            totalQuestionsAnswered: 0,
+            streakFreezeActive: false,
+            audioMuted: false,
+            pomoTimeMinutes: 25,
+            pomoSecondsLeft: 1500,
+            pomoTimerId: null,
+            pomoIsRunning: false,
+            completedPomodoros: 0,
+            tasks: [
+                { id: 1, title: 'Hoàn thành bài tập 10 câu hàng ngày', xp: 50, done: false },
+                { id: 2, title: 'Học 1 phiên Pomodoro (25 phút)', xp: 25, done: false }
+            ],
+            questions: [...DEFAULT_QUESTIONS],
+            currentQuizIndex: 0,
+            currentActiveDeck: [],
+            quizScoreCorrect: 0,
+            selectedOptionIndex: null
+        };
+
+        const AudioFX = {
+            ctx: null,
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            },
+            playCorrect() {
+                if (state.audioMuted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, now);
+                osc.frequency.exponentialRampToValueAtTime(659.25, now + 0.1);
+                osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.2);
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.35);
+            },
+            playWrong() {
+                if (state.audioMuted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.exponentialRampToValueAtTime(150, now + 0.25);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            },
+            playFanfare() {
+                if (state.audioMuted) return;
+                this.init();
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    const now = this.ctx.currentTime + (i * 0.1);
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                });
+            }
+        };
+
+        function loadState() {
+            const saved = localStorage.getItem('studyflow_standalone_state');
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    state = { ...state, ...parsed };
+                } catch (e) {
+                    console.error("Lỗi khi tải dữ liệu lưu trữ:", e);
+                }
+            }
+            checkDailyReset();
+            updateUIHeader();
+            renderCalendar();
+            renderPracticeDecks();
+            renderTasks();
+            renderManageQuestions();
+        }
+
+        function saveState() {
+            localStorage.setItem('studyflow_standalone_state', JSON.stringify({
+                streakCount: state.streakCount,
+                lastPracticeDate: state.lastPracticeDate,
+                xpToday: state.xpToday,
+                totalXP: state.totalXP,
+                gems: state.gems,
+                hearts: state.hearts,
+                totalQuestionsAnswered: state.totalQuestionsAnswered,
+                streakFreezeActive: state.streakFreezeActive,
+                audioMuted: state.audioMuted,
+                tasks: state.tasks,
+                questions: state.questions,
+                completedPomodoros: state.completedPomodoros
+            }));
+        }
+
+        function checkDailyReset() {
+            const today = getTodayString();
+            if (state.lastPracticeDate) {
+                const last = new Date(state.lastPracticeDate);
+                const current = new Date(today);
+                const diffTime = Math.abs(current - last);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+                if (diffDays > 1) {
+                    if (state.streakFreezeActive) {
+                        state.streakFreezeActive = false;
+                        showToast("🛡️ Bảo Vệ Chuỗi đã được dùng để giữ streak của bạn!");
+                    } else {
+                        state.streakCount = 0;
+                    }
+                }
+
+                if (state.lastPracticeDate !== today) {
+                    state.xpToday = 0;
+                }
+            }
+        }
+
+        function getTodayString() {
+            return new Date().toISOString().split('T')[0];
+        }
+
+        function updateUIHeader() {
+            document.getElementById('header-streak-count').innerText = state.streakCount;
+            document.getElementById('header-xp-count').innerText = state.totalXP;
+            document.getElementById('header-gems-count').innerText = state.gems;
+            document.getElementById('header-hearts-count').innerText = state.hearts;
+
+            // Dashboard
+            document.getElementById('dash-streak-num').innerText = state.streakCount;
+            document.getElementById('dash-xp-goal-text').innerText = `${state.xpToday} / ${state.xpGoal} XP`;
+            const pct = Math.min(100, Math.round((state.xpToday / state.xpGoal) * 100));
+            document.getElementById('dash-xp-progress').style.width = `${pct}%`;
+            document.getElementById('dash-total-questions').innerText = state.totalQuestionsAnswered;
+            
+            document.getElementById('dash-freeze-text').innerHTML = `Bảo vệ chuỗi: <span class="font-bold ${state.streakFreezeActive ? 'text-emerald-500' : 'text-cyan-500'}">${state.streakFreezeActive ? 'Đang bật 🛡️' : 'Tắt'}</span>`;
+
+            // Sound Toggle UI
+            const soundBtn = document.getElementById('sound-toggle-btn');
+            soundBtn.innerHTML = state.audioMuted ? 
+                '<i class="fa-solid fa-volume-xmark text-lg text-rose-500"></i>' : 
+                '<i class="fa-solid fa-volume-high text-lg"></i>';
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            const target = document.getElementById(`tab-${tabId}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.className = "nav-btn px-4 py-2 rounded-xl font-bold text-sm flex items-center space-x-2 whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700";
+            });
+
+            const activeBtn = document.getElementById(`nav-${tabId}`);
+            if (activeBtn) {
+                activeBtn.className = "nav-btn px-4 py-2 rounded-xl font-bold text-sm flex items-center space-x-2 whitespace-nowrap transition bg-indigo-600 text-white shadow-md shadow-indigo-500/30 duo-button border-b-indigo-900";
+            }
+
+            if (tabId === 'analytics') {
+                renderCharts();
+            }
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('streak-calendar-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+            
+            const daysInMonth = 30;
+            const todayNum = new Date().getDate();
+
+            for (let i = 1; i <= daysInMonth; i++) {
+                const isToday = i === todayNum;
+                const isPastDone = i < todayNum && (i % 2 === 0 || i === todayNum - 1); // Mock data logic for past days
+                
+                const dayEl = document.createElement('div');
+                dayEl.className = `p-2 rounded-xl flex flex-col items-center justify-center space-y-1 transition ${
+                    isToday ? 'bg-amber-500 text-white shadow-md' :
+                    isPastDone ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300' :
+                    'bg-slate-100 dark:bg-slate-700/50 text-slate-400'
+                }`;
+
+                dayEl.innerHTML = `
+                    <span class="text-[10px] uppercase font-bold">${i}</span>
+                    <i class="fa-solid ${isToday || isPastDone ? 'fa-fire text-xs' : 'fa-circle text-[6px]'}"></i>
+                `;
+                grid.appendChild(dayEl);
+            }
+        }
+
+        function renderPracticeDecks() {
+            const container = document.getElementById('practice-decks-container');
+            const selectEl = document.getElementById('quiz-deck-select');
+            if (!container) return;
+
+            const categories = [...new Set(state.questions.map(q => q.deck))];
+            
+            container.innerHTML = '';
+            if (selectEl) {
+                selectEl.innerHTML = '<option value="ALL_10">🎯 Thử Thách Tổng Hợp 10 Câu Hàng Ngày (Khuyên Dùng)</option>';
+            }
+
+            categories.forEach(cat => {
+                const count = state.questions.filter(q => q.deck === cat).length;
+                
+                const card = document.createElement('div');
+                card.className = "p-4 rounded-2xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 flex items-center justify-between hover:border-indigo-500 transition cursor-pointer";
+                card.onclick = () => {
+                    switchTab('daily-streak');
+                    startQuizSession(cat);
+                };
+                card.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-lg">
+                            <i class="fa-solid fa-book-open"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-extrabold text-sm text-slate-800 dark:text-slate-100">${cat}</h4>
+                            <p class="text-xs text-slate-400">${count} câu hỏi</p>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
+                `;
+                container.appendChild(card);
+
+                if (selectEl) {
+                    const opt = document.createElement('option');
+                    opt.value = cat;
+                    opt.innerText = `📚 ${cat} (${count} câu)`;
+                    selectEl.appendChild(opt);
+                }
+            });
+        }
+
+        function startQuizSession(categoryName = null) {
+            const cat = categoryName || document.getElementById('quiz-deck-select')?.value || 'ALL_10';
+            
+            if (cat === 'ALL_10') {
+                const shuffled = [...state.questions].sort(() => 0.5 - Math.random());
+                state.currentActiveDeck = shuffled.slice(0, 10);
+            } else {
+                let filtered = state.questions.filter(q => q.deck === cat);
+                if (filtered.length < 10) {
+                    const extra = state.questions.filter(q => q.deck !== cat).sort(() => 0.5 - Math.random());
+                    filtered = [...filtered, ...extra].slice(0, 10);
+                } else {
+                    filtered = filtered.sort(() => 0.5 - Math.random()).slice(0, 10);
+                }
+                state.currentActiveDeck = filtered;
+            }
+            
+            if (state.currentActiveDeck.length === 0) {
+                showToast("⚠️ Chưa có đủ câu hỏi!");
+                return;
+            }
+
+            state.currentQuizIndex = 0;
+            state.quizScoreCorrect = 0;
+            state.selectedOptionIndex = null;
+
+            document.getElementById('quiz-select-deck-screen').classList.add('hidden');
+            document.getElementById('quiz-result-screen').classList.add('hidden');
+            document.getElementById('quiz-active-screen').classList.remove('hidden');
+
+            renderCurrentQuestion();
+        }
+
+        function renderCurrentQuestion() {
+            const q = state.currentActiveDeck[state.currentQuizIndex];
+            const totalInDeck = state.currentActiveDeck.length;
+
+            if (!q) {
+                showQuizResults();
+                return;
+            }
+
+            const pct = ((state.currentQuizIndex) / totalInDeck) * 100;
+            document.getElementById('quiz-progress-bar').style.width = `${pct}%`;
+            document.getElementById('quiz-question-counter').innerText = `Câu ${state.currentQuizIndex + 1}/${totalInDeck}`;
+            document.getElementById('quiz-heart-count').innerText = state.hearts;
+            document.getElementById('quiz-question-type').innerText = q.type || 'Trắc Nghiệm';
+            document.getElementById('quiz-question-deck-label').innerText = q.deck || 'Chủ Đề';
+            document.getElementById('quiz-question-text').innerText = q.question;
+
+            const container = document.getElementById('quiz-options-container');
+            container.innerHTML = '';
+            state.selectedOptionIndex = null;
+
+            q.options.forEach((optText, idx) => {
+                const optBtn = document.createElement('button');
+                optBtn.className = `p-4 rounded-2xl border-2 text-left font-bold transition flex items-center justify-between border-slate-200 dark:border-slate-700 hover:border-indigo-500 text-slate-700 dark:text-slate-200`;
+                optBtn.onclick = () => selectOption(idx, optBtn);
+                optBtn.id = `quiz-opt-btn-${idx}`;
+                optBtn.innerHTML = `
+                    <span>${optText}</span>
+                    <span class="w-6 h-6 rounded-full border border-slate-300 dark:border-slate-600 flex items-center justify-center text-xs text-transparent font-bold option-check"><i class="fa-solid fa-check"></i></span>
+                `;
+                container.appendChild(optBtn);
+            });
+
+            document.getElementById('quiz-feedback-drawer').classList.add('hidden');
+            document.getElementById('quiz-check-btn').disabled = false;
+        }
+
+        function selectOption(idx, btnEl) {
+            state.selectedOptionIndex = idx;
+            document.querySelectorAll('#quiz-options-container button').forEach(b => {
+                b.className = `p-4 rounded-2xl border-2 text-left font-bold transition flex items-center justify-between border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200`;
+                b.querySelector('.option-check').classList.add('text-transparent');
+                b.querySelector('.option-check').classList.remove('bg-indigo-600', 'text-white');
+            });
+
+            btnEl.className = `p-4 rounded-2xl border-2 text-left font-bold transition flex items-center justify-between border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-300`;
+            btnEl.querySelector('.option-check').classList.remove('text-transparent');
+            btnEl.querySelector('.option-check').classList.add('bg-indigo-600', 'text-white');
+        }
+
+        function checkAnswer() {
+            if (state.selectedOptionIndex === null) {
+                showToast("⚠️ Vui lòng chọn 1 đáp án!");
+                return;
+            }
+
+            const q = state.currentActiveDeck[state.currentQuizIndex];
+            const isCorrect = state.selectedOptionIndex === q.correct;
+            const drawer = document.getElementById('quiz-feedback-drawer');
+            const iconBox = document.getElementById('feedback-icon-box');
+            const title = document.getElementById('feedback-title');
+            const explanation = document.getElementById('feedback-explanation');
+            const nextBtn = document.getElementById('quiz-next-btn');
+
+            drawer.classList.remove('hidden');
+            state.totalQuestionsAnswered++;
+
+            if (isCorrect) {
+                AudioFX.playCorrect();
+                state.quizScoreCorrect++;
+                drawer.className = "p-6 rounded-3xl border-2 bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-800 dark:text-emerald-200 transition-all duration-300";
+                iconBox.className = "w-12 h-12 rounded-2xl bg-emerald-500 flex items-center justify-center text-white text-2xl font-bold";
+                iconBox.innerHTML = '<i class="fa-solid fa-check"></i>';
+                title.innerText = "Chính xác! 🎉";
+                explanation.innerText = q.explanation || "Xuất sắc! Bạn ghi nhớ rất tốt.";
+                nextBtn.className = "px-6 py-3 font-extrabold text-white rounded-2xl duo-button border-b-emerald-800 bg-emerald-600 hover:bg-emerald-700";
+            } else {
+                AudioFX.playWrong();
+                state.hearts = Math.max(0, state.hearts - 1);
+                document.getElementById('quiz-heart-count').innerText = state.hearts;
+                drawer.className = "p-6 rounded-3xl border-2 bg-rose-50 dark:bg-rose-950/60 border-rose-500 text-rose-800 dark:text-rose-200 transition-all duration-300";
+                iconBox.className = "w-12 h-12 rounded-2xl bg-rose-500 flex items-center justify-center text-white text-2xl font-bold";
+                iconBox.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                title.innerText = "Chưa chính xác!";
+                explanation.innerText = `Đáp án đúng là: "${q.options[q.correct]}". ${q.explanation || ''}`;
+                nextBtn.className = "px-6 py-3 font-extrabold text-white rounded-2xl duo-button border-b-rose-800 bg-rose-600 hover:bg-rose-700";
+            }
+            document.getElementById('quiz-check-btn').disabled = true;
+        }
+
+        function nextQuestion() {
+            state.currentQuizIndex++;
+            if (state.currentQuizIndex >= state.currentActiveDeck.length || state.hearts <= 0) {
+                showQuizResults();
+            } else {
+                renderCurrentQuestion();
+            }
+        }
+
+        function showQuizResults() {
+            document.getElementById('quiz-active-screen').classList.add('hidden');
+            const resultScreen = document.getElementById('quiz-result-screen');
+            resultScreen.classList.remove('hidden');
+
+            const total = state.currentActiveDeck.length;
+            const isWin = state.hearts > 0 && state.currentQuizIndex >= total;
+
+            if (isWin) {
+                AudioFX.playFanfare();
+                confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+                
+                state.xpToday += 50;
+                state.totalXP += 50;
+                state.gems += 10;
+                
+                if (state.lastPracticeDate !== getTodayString()) {
+                    state.streakCount++;
+                    state.lastPracticeDate = getTodayString();
+                }
+
+                document.getElementById('result-xp-gain').innerText = "+50 XP";
+                document.getElementById('result-streak-count').innerText = `${state.streakCount} Ngày`;
+            } else {
+                document.getElementById('result-xp-gain').innerText = "+0 XP";
+                document.getElementById('result-streak-count').innerText = `${state.streakCount} Ngày`;
+            }
+            
+            const accuracy = total > 0 ? Math.round((state.quizScoreCorrect / state.currentQuizIndex) * 100) : 0;
+            document.getElementById('result-accuracy').innerText = `${accuracy || 0}%`;
+
+            saveState();
+            updateUIHeader();
+            renderCalendar();
+        }
+
+        function finishQuizSession() {
+            switchTab('dashboard');
+        }
+
+        function quitQuiz() {
+            switchTab('dashboard');
+        }
+
+        let pomoInterval;
+        function setPomoMode(mode) {
+            clearInterval(pomoInterval);
+            state.pomoIsRunning = false;
+            document.getElementById('pomo-start-btn').innerText = "BẮT ĐẦU PHIÊN";
+            
+            const modes = {
+                'work': { min: 25, label: 'Phiên Tập Trung Học Tập', color: 'indigo' },
+                'shortBreak': { min: 5, label: 'Nghỉ Ngắn', color: 'emerald' },
+                'longBreak': { min: 15, label: 'Nghỉ Dài', color: 'blue' }
+            };
+            
+            state.pomoTimeMinutes = modes[mode].min;
+            state.pomoSecondsLeft = state.pomoTimeMinutes * 60;
+            document.getElementById('pomo-label').innerText = modes[mode].label;
+            
+            ['work', 'short', 'long'].forEach(m => {
+                const btn = document.getElementById(`pomo-mode-${m}`);
+                if(btn) btn.className = "px-5 py-2 rounded-xl text-xs font-bold transition text-slate-500 dark:text-slate-400";
+            });
+            const activeBtn = document.getElementById(`pomo-mode-${mode === 'work' ? 'work' : mode === 'shortBreak' ? 'short' : 'long'}`);
+            if(activeBtn) {
+                activeBtn.className = `px-5 py-2 rounded-xl text-xs font-bold transition bg-white dark:bg-slate-800 text-${modes[mode].color}-600 shadow-sm`;
+            }
+            
+            updatePomoDisplay();
+        }
+
+        function updatePomoDisplay() {
+            const m = Math.floor(state.pomoSecondsLeft / 60);
+            const s = state.pomoSecondsLeft % 60;
+            document.getElementById('pomo-time-display').innerText = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }
+
+        function togglePomoTimer() {
+            const btn = document.getElementById('pomo-start-btn');
+            if (state.pomoIsRunning) {
+                clearInterval(pomoInterval);
+                state.pomoIsRunning = false;
+                btn.innerText = "TIẾP TỤC";
+            } else {
+                state.pomoIsRunning = true;
+                btn.innerText = "TẠM DỪNG";
+                pomoInterval = setInterval(() => {
+                    state.pomoSecondsLeft--;
+                    updatePomoDisplay();
+                    if (state.pomoSecondsLeft <= 0) {
+                        clearInterval(pomoInterval);
+                        state.pomoIsRunning = false;
+                        AudioFX.playFanfare();
+                        if(state.pomoTimeMinutes >= 25) {
+                            state.completedPomodoros++;
+                            state.totalXP += 25;
+                            state.xpToday += 25;
+                            document.getElementById('pomo-completed-today').innerText = state.completedPomodoros;
+                            document.getElementById('pomo-xp-earned').innerText = `+${state.completedPomodoros * 25} XP`;
+                            showToast("Hoàn thành Pomodoro! +25 XP");
+                            saveState();
+                            updateUIHeader();
+                        }
+                        btn.innerText = "BẮT ĐẦU PHIÊN";
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetPomoTimer() {
+            setPomoMode('work');
+        }
+
+        function renderTasks() {
+            const container = document.getElementById('task-list-container');
+            if(!container) return;
+            container.innerHTML = '';
+            
+            state.tasks.forEach((task, index) => {
+                const el = document.createElement('div');
+                el.className = `p-4 flex items-center justify-between transition hover:bg-slate-50 dark:hover:bg-slate-700/50 ${task.done ? 'opacity-60' : ''}`;
+                el.innerHTML = `
+                    <div class="flex items-center space-x-4">
+                        <button onclick="toggleTask(${index})" class="w-6 h-6 rounded-md border-2 flex items-center justify-center transition ${task.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 dark:border-slate-600 text-transparent hover:border-indigo-500'}">
+                            <i class="fa-solid fa-check text-xs"></i>
+                        </button>
+                        <span class="font-bold ${task.done ? 'line-through text-slate-400' : 'text-slate-700 dark:text-slate-200'}">${task.title}</span>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <span class="text-xs font-extrabold text-indigo-500 bg-indigo-50 dark:bg-indigo-950 px-2 py-1 rounded-md">+${task.xp} XP</span>
+                        <button onclick="deleteTask(${index})" class="text-slate-400 hover:text-rose-500"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                `;
+                container.appendChild(el);
+            });
+        }
+
+        function toggleTask(index) {
+            state.tasks[index].done = !state.tasks[index].done;
+            if (state.tasks[index].done) {
+                state.totalXP += state.tasks[index].xp;
+                state.xpToday += state.tasks[index].xp;
+                showToast(`Hoàn thành nhiệm vụ! +${state.tasks[index].xp} XP`);
+                AudioFX.playCorrect();
+            } else {
+                state.totalXP = Math.max(0, state.totalXP - state.tasks[index].xp);
+                state.xpToday = Math.max(0, state.xpToday - state.tasks[index].xp);
+            }
+            saveState();
+            updateUIHeader();
+            renderTasks();
+        }
+
+        function deleteTask(index) {
+            state.tasks.splice(index, 1);
+            saveState();
+            renderTasks();
+        }
+
+        function openAddTaskModal() {
+            document.getElementById('add-task-modal').classList.remove('hidden');
+        }
+
+        function closeAddTaskModal() {
+            document.getElementById('add-task-modal').classList.add('hidden');
+            document.getElementById('modal-task-title').value = '';
+        }
+
+        function handleCreateTask(e) {
+            e.preventDefault();
+            const title = document.getElementById('modal-task-title').value;
+            const xp = parseInt(document.getElementById('modal-task-xp').value);
+            state.tasks.push({ id: Date.now(), title, xp, done: false });
+            saveState();
+            renderTasks();
+            closeAddTaskModal();
+            showToast("Đã thêm nhiệm vụ mới!");
+        }
+
+        /* Question Manager */
+        function saveCustomQuestion(e) {
+            e.preventDefault();
+            const deck = document.getElementById('custom-category').value.trim();
+            const question = document.getElementById('custom-question').value.trim();
+            const correctOpt = document.getElementById('custom-correct-opt').value.trim();
+            const wrong1 = document.getElementById('custom-wrong-opt1').value.trim();
+            const wrong2 = document.getElementById('custom-wrong-opt2').value.trim();
+            const explanation = document.getElementById('custom-explanation').value.trim();
+
+            if(!deck || !question || !correctOpt || !wrong1 || !wrong2) {
+                showToast("Vui lòng điền đủ thông tin!");
+                return;
+            }
+
+            const newQ = {
+                deck: deck,
+                type: 'Tự Tạo',
+                question: question,
+                options: [correctOpt, wrong1, wrong2].sort(() => 0.5 - Math.random()),
+                explanation: explanation
+            };
+            newQ.correct = newQ.options.indexOf(correctOpt);
+
+            state.questions.unshift(newQ);
+            saveState();
+            renderPracticeDecks();
+            renderManageQuestions();
+            e.target.reset();
+            showToast("Đã thêm câu hỏi vào bộ bài tập!");
+        }
+
+        function renderManageQuestions() {
+            const container = document.getElementById('manage-questions-list');
+            const badge = document.getElementById('question-count-badge');
+            if (!container) return;
+
+            badge.innerText = state.questions.length;
+            container.innerHTML = '';
+
+            state.questions.forEach((q, idx) => {
+                const el = document.createElement('div');
+                el.className = "p-3 rounded-2xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 flex items-center justify-between text-xs";
+                el.innerHTML = `
+                    <div class="space-y-1 max-w-lg">
+                        <span class="px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-600 font-bold">${q.deck}</span>
+                        <p class="font-bold text-slate-800 dark:text-slate-200">${q.question}</p>
+                    </div>
+                    <button onclick="deleteQuestion(${idx})" class="text-slate-400 hover:text-rose-500 p-2"><i class="fa-solid fa-trash"></i></button>
+                `;
+                container.appendChild(el);
+            });
+        }
+
+        function deleteQuestion(index) {
+            state.questions.splice(index, 1);
+            saveState();
+            renderPracticeDecks();
+            renderManageQuestions();
+            showToast("Đã xóa câu hỏi!");
+        }
+
+        function resetQuestionsToDefault() {
+            state.questions = [...DEFAULT_QUESTIONS];
+            saveState();
+            renderPracticeDecks();
+            renderManageQuestions();
+            showToast("Đã khôi phục ngân hàng câu hỏi mặc định!");
+        }
+
+        function buyShopItem(itemType, cost) {
+            if (state.gems < cost) {
+                showToast("⚠️ Bạn không đủ Gems!");
+                return;
+            }
+
+            if (itemType === 'freeze') {
+                if (state.streakFreezeActive) {
+                    showToast("Bảo vệ chuỗi đã bật rồi!");
+                    return;
+                }
+                state.streakFreezeActive = true;
+            } else if (itemType === 'hearts') {
+                if (state.hearts >= 5) {
+                    showToast("Tim đã đầy!");
+                    return;
+                }
+                state.hearts = 5;
+            } else if (itemType === 'xpboost') {
+                showToast("Đã kích hoạt X2 XP!");
+            }
+
+            state.gems -= cost;
+            saveState();
+            updateUIHeader();
+            showToast("Mua thành công! 🎉");
+            AudioFX.playFanfare();
+        }
+
+        /* Data Export / Import JSON */
+        function exportDataJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `studyflow_backup_${getTodayString()}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            showToast("Đã xuất file dữ liệu sao lưu!");
+        }
+
+        function importDataJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported && typeof imported === 'object') {
+                        state = { ...state, ...imported };
+                        saveState();
+                        loadState();
+                        showToast("Khôi phục dữ liệu thành công! 🎉");
+                    }
+                } catch (err) {
+                    showToast("⚠️ File JSON không hợp lệ!");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        /* Charts */
+        let xpChartInstance = null;
+        let accuracyChartInstance = null;
+        function renderCharts() {
+            const ctxXP = document.getElementById('xpChart');
+            const ctxAcc = document.getElementById('accuracyChart');
+            if(!ctxXP || !ctxAcc) return;
+
+            if(xpChartInstance) xpChartInstance.destroy();
+            if(accuracyChartInstance) accuracyChartInstance.destroy();
+
+            xpChartInstance = new Chart(ctxXP, {
+                type: 'bar',
+                data: {
+                    labels: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'],
+                    datasets: [{
+                        label: 'XP',
+                        data: [20, 50, 30, 80, 40, state.xpToday, 0],
+                        backgroundColor: '#6366f1',
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+
+            accuracyChartInstance = new Chart(ctxAcc, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Đúng', 'Sai'],
+                    datasets: [{
+                        data: [85, 15], // Mock data for now, could be dynamic based on user performance
+                        backgroundColor: ['#10b981', '#f43f5e'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+        }
+
+        function toggleAudioMute() {
+            state.audioMuted = !state.audioMuted;
+            saveState();
+            updateUIHeader();
+            showToast(state.audioMuted ? "Đã tắt âm thanh 🔇" : "Đã bật âm thanh 🔊");
+        }
+
+        function toggleDarkMode() {
+            document.documentElement.classList.toggle('dark');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast-msg');
+            document.getElementById('toast-text').innerText = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        /* App Initialization */
+        window.onload = () => {
+            document.body.addEventListener('click', () => AudioFX.init(), { once: true });
+            loadState();
+            updatePomoDisplay();
+        };
+    </script>
+</body>
+</html>
